@@ -1,5 +1,3 @@
-import time
-
 import requests
 
 from flights.models import Vuelo
@@ -10,49 +8,31 @@ def obtener_aviones(limite):
         response = requests.get("https://opensky-network.org/api/states/all", timeout=(3, 10))
         response.raise_for_status()
         response_json = response.json()
-        estado = response_json["states"]
+        estado = response_json["states" or []]
 
-        intentos = 0
+        for state in estado:
+            if state[5] is None or state[6] is None:
+                continue
+            callsign = (state[1] or "").strip()
+            if not callsign:
+                callsign = "No call-sign"
 
-        while intentos < 2:
-            if estado is None:
-                response = requests.get("https://opensky-network.org/api/states/all", timeout=(3, 10))
-                response.raise_for_status()
-                response_json = response.json()
-                estado = response_json["states"]
-            time.sleep(3000)
-            intentos += 1
+            vuelo = {
+                'ID' : state[0],
+                'Origin Country': state[2],
+                'Call-sign': callsign,
+                'Longitude': state[5],
+                'Latitude': state[6],
+            }
+            aviones.append(vuelo)
 
-        if estado == "":
-            print("No hay aviones en estos momentos.")
-        else:
-            for state in estado:
-                if state[5] is None or state[6] is None:
-                    continue
-                callsign = (state[1] or "").strip()
-                if not callsign:
-                    callsign = "No call-sign"
-
-                vuelo = {
-                    'ID' : state[0],
-                    'Origin Country': state[2],
-                    'Call-sign': callsign,
-                    'Longitude': state[5],
-                    'Latitude': state[6],
-                }
-                aviones.append(vuelo)
-
-                if len(aviones) == limite:
-                    break
+            if len(aviones) == limite:
+                break
 
         return aviones
 
-    except requests.exceptions.ConnectionError:
-        raise "Error: No se pudo conectar."
-    except requests.exceptions.HTTPError as e:
-        raise f"Error HTTP: {e.response.status_code}"
-    except requests.exceptions.RequestException as req_err:
-        raise f"An error occurred: {req_err}"
+    except:
+        raise
 
 
 def guardar_aviones(aviones):
