@@ -3,40 +3,38 @@ import requests
 from flights.models import Vuelo
 
 def obtener_aviones(limite):
-    try:
-        aviones = []
-        response = requests.get("https://opensky-network.org/api/states/all", timeout=(3, 10))
-        response.raise_for_status()
-        response_json = response.json()
-        estado = response_json["states" or []]
+    aviones = []
+    response = requests.get("https://opensky-network.org/api/states/all", timeout=(3, 10))
+    response.raise_for_status()
+    response_json = response.json()
+    estado = response_json.get("states") or []
 
-        for state in estado:
-            if state[5] is None or state[6] is None:
-                continue
-            callsign = (state[1] or "").strip()
-            if not callsign:
-                callsign = "No call-sign"
+    for state in estado:
+        if state[5] is None or state[6] is None:
+            continue
+        callsign = (state[1] or "").strip()
+        if not callsign:
+            callsign = "No call-sign"
 
-            vuelo = {
-                'ID' : state[0],
-                'Origin Country': state[2],
-                'Call-sign': callsign,
-                'Longitude': state[5],
-                'Latitude': state[6],
-            }
-            aviones.append(vuelo)
+        vuelo = {
+            'ID' : state[0],
+            'Origin Country': state[2],
+            'Call-sign': callsign,
+            'Longitude': state[5],
+            'Latitude': state[6],
+        }
 
-            if len(aviones) == limite:
-                break
+        aviones.append(vuelo)
 
-        return aviones
+        if len(aviones) == limite:
+            break
 
-    except:
-        raise
+    return aviones
+
 
 
 def guardar_aviones(aviones):
-    contCreated = 0
+    cont_created = 0
     for vuelo in aviones:
         _, created = Vuelo.objects.update_or_create(
             id = vuelo['ID'],
@@ -48,9 +46,9 @@ def guardar_aviones(aviones):
             }
         )
         if created:
-            contCreated += 1
-    contUpdated = len(aviones) - contCreated
+            cont_created += 1
+    cont_updated = len(aviones) - cont_created
 
-    return contUpdated, contCreated
+    return cont_updated, cont_created
 
 
