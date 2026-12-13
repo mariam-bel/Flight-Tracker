@@ -13,4 +13,4 @@ def obtener_token():
                             },
                              timeout=(3, 10))
     response.raise_for_status()
-    return response.json().get("access_token")
+    return response.json()["access_token"]

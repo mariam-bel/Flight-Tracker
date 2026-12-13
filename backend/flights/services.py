@@ -1,10 +1,17 @@
 import requests
 
 from flights.models import Vuelo
+from flights.opensky import obtener_token
 
 def obtener_aviones(limite):
     aviones = []
-    response = requests.get("https://opensky-network.org/api/states/all", timeout=(3, 10))
+
+    token = obtener_token()
+    headers = {
+        'Authorization': 'Bearer ' + token,
+    }
+
+    response = requests.get("https://opensky-network.org/api/states/all", headers=headers, timeout=(3, 10))
     response.raise_for_status()
     response_json = response.json()
     estado = response_json.get("states") or []
