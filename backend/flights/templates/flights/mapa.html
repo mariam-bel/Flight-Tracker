@@ -1,1 +1,33 @@
-<h1>Hola mapa</h1>
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mapa</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.css">
+    <script type="importmap">
+        {"imports": {"leaflet": "https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.js"}}
+    </script>
+</head>
+<body>
+<div id="map" style="height: 100vh"></div>
+<script type="module">
+
+    import {LeafletMap, TileLayer, Marker} from 'leaflet';
+
+    const map = new LeafletMap('map').setView([20, 0], 2);
+    new TileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
+
+    const response = await fetch("/api/vuelos/");
+    const vuelos = await response.json();
+
+    for (const vuelo of vuelos) {
+        new Marker([vuelo.latitude,vuelo.longitude]).bindPopup(`Vuelo <b>${vuelo.call_sign}</b><br>`).addTo(map);
+    }
+
+</script>
+</body>
+</html>
