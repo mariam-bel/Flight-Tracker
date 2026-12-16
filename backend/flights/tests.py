@@ -38,3 +38,16 @@ class GuardarAvionesTestCase(TestCase):
         self.assertEqual(creados, 0)
 
         self.assertEqual(Vuelo.objects.count(), 0)
+
+    def test_actualiza_vuelo_existente(self):
+        guardar_aviones([self.avion])
+
+        self.avion['Latitude'] = 10.0
+
+        actualizados, creados = guardar_aviones([self.avion])
+
+        self.assertEqual(actualizados, 1)
+        self.assertEqual(creados, 0)
+        self.assertEqual(Vuelo.objects.count(), 1)
+        vuelo = Vuelo.objects.get(id=self.avion['ID'])
+        self.assertEqual(vuelo.latitude, 10.0)
