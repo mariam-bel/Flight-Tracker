@@ -2,8 +2,7 @@
 
 Aplicación web que muestra en un mapa interactivo vuelos en tiempo real, con datos obtenidos de la [API de OpenSky Network](https://opensky-network.org/).
 
-<!-- Añade una captura del mapa en docs/mapa.png y descomenta la línea siguiente -->
-<!-- ![Mapa de vuelos](docs/mapa.png) -->
+![Mapa de vuelos](docs/mapa.png)
 
 ## Tecnologías
 
