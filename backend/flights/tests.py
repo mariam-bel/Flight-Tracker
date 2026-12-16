@@ -1,5 +1,6 @@
 from django.test import TestCase
 from .models import Vuelo
+from .services import guardar_aviones
 
 # Create your tests here.
 
@@ -14,3 +15,26 @@ class VueloTestCase(TestCase):
         vuelo = Vuelo.objects.get(id="e48d22")
         self.assertEqual(str(vuelo), "ID: e48d22, Call sign: PRMJM")
 
+class GuardarAvionesTestCase(TestCase):
+    def setUp(self):
+        self.avion = {
+            'ID': 'e48d22',
+            'Origin Country': 'Brazil',
+            'Call-sign': 'PRMJM',
+            'Longitude': 54.8969,
+            'Latitude': 54.8969,
+        }
+
+    def test_crea_vuelo_nuevo(self):
+        actualizados, creados = guardar_aviones([self.avion])
+        self.assertEqual(actualizados, 0)
+        self.assertEqual(creados, 1)
+
+        self.assertEqual(Vuelo.objects.count(), 1)
+
+    def test_lista_vacia(self):
+        actualizados, creados = guardar_aviones([])
+        self.assertEqual(actualizados, 0)
+        self.assertEqual(creados, 0)
+
+        self.assertEqual(Vuelo.objects.count(), 0)
