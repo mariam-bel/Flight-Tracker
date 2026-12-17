@@ -6,10 +6,17 @@ function App() {
   const [vuelos, setVuelos] = useState([]);
   const [paisElegido, setPaisElegido] = useState('');
   const unicos = [...new Set(vuelos.map((x) => x.origin_country))].sort();
+
   useEffect(() => {
-    fetch('http://localhost:8000/api/vuelos/').then(r => r.json()).then(setVuelos)
+      function cargarVuelos(){
+          fetch('http://localhost:8000/api/vuelos/').then(r => r.json()).then(setVuelos)
+      }
+      cargarVuelos();
+      const id = setInterval(cargarVuelos, 30000);
+      return () => clearInterval(id);
 
   }, []);
+
   return (
       <>
           <h1>Flight Tracker</h1>
