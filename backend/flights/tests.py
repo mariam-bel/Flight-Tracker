@@ -1,10 +1,8 @@
+from unittest.mock import patch
 from django.test import TestCase
 from .models import Vuelo
-from .services import guardar_aviones
 from django.urls import reverse
-
-
-# Create your tests here.
+from .services import obtener_aviones, guardar_aviones
 
 class VueloTestCase(TestCase):
     def setUp(self):
@@ -71,3 +69,78 @@ class VueloApiTestCase(TestCase):
         datos = self.client.get(self.url).json()
         self.assertEqual(len(datos), 1)
         self.assertEqual(datos[0]['call_sign'], "CODML")
+
+class ObtenerAvionesTestCase(TestCase):
+    @patch("flights.services.requests.get")
+    @patch("flights.services.obtener_token")
+    def test_transformar_state(self, mock_token, mock_get):
+        mock_token.return_value = "token-falso"
+        mock_get.return_value.json.return_value = {
+            "states": [
+                ["e48d22", "PRMJM   ", "Brazil", None, None, -54.89, 10.5],
+            ]
+        }
+
+        aviones = obtener_aviones(10)
+
+        self.assertEqual(aviones, [{
+            'ID': 'e48d22',
+            'Origin Country': 'Brazil',
+            'Call-sign': 'PRMJM',  # sin espacios
+            'Longitude': -54.89,
+            'Latitude': 10.5,
+        }])
+
+    @patch("flights.services.requests.get")
+    @patch("flights.services.obtener_token")
+    def test_vuelo_sin_posicion(self, mock_token, mock_get):
+        mock_token.return_value = "token-falso"
+        mock_get.return_value.json.return_value = {
+            "states": [
+                ["e48d22", "PRMJM   ", "Brazil", None, None, None, 10.5],
+            ]
+        }
+
+        aviones = obtener_aviones(10)
+
+        self.assertEqual(aviones, [])
+
+    @patch("flights.services.requests.get")
+    @patch("flights.services.obtener_token")
+    def test_vuelo_sin_call_sign(self, mock_token, mock_get):
+        mock_token.return_value = "token-falso"
+        mock_get.return_value.json.return_value = {
+            "states": [
+                ["e48d22", None, "Brazil", None, None, -54.89, 10.5],
+            ]
+        }
+
+        aviones = obtener_aviones(10)
+
+        self.assertEqual(aviones[0]['Call-sign'], 'No call-sign')
+
+    @patch("flights.services.requests.get")
+    @patch("flights.services.obtener_token")
+    def test_limite(self, mock_token, mock_get):
+        mock_token.return_value = "token-falso"
+        mock_get.return_value.json.return_value = {
+            "states": [
+                ["e48d22", 'PRMJM', "Brazil", None, None, -54.89, 10.5],
+                ["e48d10", 'ASDPE', "Spain", None, None, 20.08, 34.987],
+                ["e48d00", 'KMORT', "Portugal", None, None, 19.456, 15.895],
+            ]
+        }
+
+        aviones = obtener_aviones(2)
+
+        self.assertEqual(len(aviones), 2)
+
+    @patch("flights.services.requests.get")
+    @patch("flights.services.obtener_token")
+    def test_state_vacio(self, mock_token, mock_get):
+        mock_token.return_value = "token-falso"
+        mock_get.return_value.json.return_value = {"states": None}
+
+        aviones = obtener_aviones(10)
+
+        self.assertEqual(aviones, [])
