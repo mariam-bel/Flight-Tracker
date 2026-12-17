@@ -9,7 +9,7 @@ function App() {
 
   useEffect(() => {
       function cargarVuelos(){
-          fetch('http://localhost:8000/api/vuelos/').then(r => r.json()).then(setVuelos)
+          fetch(`${import.meta.env.VITE_API_URL}/api/vuelos/`).then(r => r.json()).then(setVuelos)
       }
       cargarVuelos();
       const id = setInterval(cargarVuelos, 30000);
