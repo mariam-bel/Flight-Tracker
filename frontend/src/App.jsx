@@ -3,17 +3,23 @@ import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css'
 
 function App() {
-  const [vuelos, setVuelos] = useState([])
+  const [vuelos, setVuelos] = useState([]);
+  const [paisElegido, setPaisElegido] = useState('');
+  const unicos = [...new Set(vuelos.map((x) => x.origin_country))].sort();
   useEffect(() => {
     fetch('http://localhost:8000/api/vuelos/').then(r => r.json()).then(setVuelos)
 
   }, []);
   return (
       <>
-        <h1>Flight Tracker</h1>
+          <h1>Flight Tracker</h1>
+          <select value={paisElegido} onChange={(e) => setPaisElegido(e.target.value)}>
+              <option value="">Todos</option>
+              {unicos.map(u => <option key={u} value={u}>{u}</option> )}
+          </select>
         <MapContainer center={[40,-3]} zoom={3} style={{height: '90vh'}}>
             <TileLayer url='https://tile.openstreetmap.org/{z}/{x}/{y}.png'/>
-            {vuelos.filter((dato) => dato.latitude != null && dato.longitude != null).map((dato) => (
+            {vuelos.filter((dato) => (dato.latitude != null && dato.longitude != null) && (paisElegido === '' || paisElegido === dato.origin_country)).map((dato) => (
               <Marker key={dato.id} position={[dato.latitude, dato.longitude]}>
                   <Popup>
                       {dato.call_sign} - {dato.origin_country}
