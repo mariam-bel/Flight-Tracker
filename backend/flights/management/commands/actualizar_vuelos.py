@@ -1,3 +1,4 @@
+import requests
 from django.core.management.base import BaseCommand
 from flights.services import obtener_aviones, guardar_aviones
 import time
@@ -17,12 +18,19 @@ class Command(BaseCommand):
         limite = options['limite']
         cada = options['cada']
 
-        if cada is None:
-            aviones = obtener_aviones(limite)
-            self.actualizar_vuelos(aviones)
-        else:
-            while True:
+        try:
+            if cada is None:
                 aviones = obtener_aviones(limite)
                 self.actualizar_vuelos(aviones)
-                time.sleep(cada)
+            else:
+                while True:
+                    try:
+                        aviones = obtener_aviones(limite)
+                        self.actualizar_vuelos(aviones)
+                    except requests.RequestException as e:
+                        self.stdout.write(self.style.ERROR(f"Error en la conexión con la red: {e}"))
+                    time.sleep(cada)
+        except KeyboardInterrupt:
+            self.stdout.write(self.style.SUCCESS("Actualización finalizada"))
+
 
