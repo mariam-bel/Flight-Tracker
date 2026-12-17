@@ -1,6 +1,8 @@
 from django.test import TestCase
 from .models import Vuelo
 from .services import guardar_aviones
+from django.urls import reverse
+
 
 # Create your tests here.
 
@@ -51,3 +53,21 @@ class GuardarAvionesTestCase(TestCase):
         self.assertEqual(Vuelo.objects.count(), 1)
         vuelo = Vuelo.objects.get(id=self.avion['ID'])
         self.assertEqual(vuelo.latitude, 10.0)
+
+class VueloApiTestCase(TestCase):
+    def setUp(self):
+        self.url = reverse("vuelo-list")
+
+    def test_conexion_url(self):
+        respuesta = self.client.get(self.url)
+        self.assertEqual(respuesta.status_code, 200)
+
+    def test_lista_vacia(self):
+        lista = self.client.get(self.url).json()
+        self.assertEqual(lista, [])
+
+    def test_comprueba_vuelo_existente(self):
+        Vuelo.objects.create(id="e48d22",  origin_country="Brazil", call_sign="CODML", longitude=-54.8969, latitude=54.8969)
+        datos = self.client.get(self.url).json()
+        self.assertEqual(len(datos), 1)
+        self.assertEqual(datos[0]['call_sign'], "CODML")
