@@ -12,7 +12,6 @@ def obtener_token():
     if _token and time.time() < _caduca:
         return _token
 
-    print("Obteniendo token...")
     response = requests.post(TOKEN_URL,
                              data={
                                 "grant_type": "client_credentials",
