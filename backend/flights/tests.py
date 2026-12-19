@@ -1,3 +1,5 @@
+from datetime import timedelta
+from django.utils import timezone
 from unittest.mock import patch
 from django.test import TestCase
 from .models import Vuelo
@@ -69,6 +71,14 @@ class VueloApiTestCase(TestCase):
         datos = self.client.get(self.url).json()
         self.assertEqual(len(datos), 1)
         self.assertEqual(datos[0]['call_sign'], "CODML")
+
+    def test_no_devuelve_vuelos_antiguos(self):
+        Vuelo.objects.create(id="e48d22",  origin_country="Brazil", call_sign="PRMJM", longitude=-54.8969, latitude=54.8969)
+        Vuelo.objects.filter(id="e48d22").update(last_seen = timezone.now() - timedelta(minutes=10))
+        vuelos = self.client.get(self.url).json()
+
+        self.assertEqual(len(vuelos), 0)
+
 
 class ObtenerAvionesTestCase(TestCase):
     @patch("flights.services.requests.get")
