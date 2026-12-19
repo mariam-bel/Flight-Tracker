@@ -8,7 +8,7 @@ from .services import obtener_aviones, guardar_aviones
 
 class VueloTestCase(TestCase):
     def setUp(self):
-        Vuelo.objects.create(id="e48d22",  origin_country="Brazil", call_sign="PRMJM", longitude=-54.8969, latitude=54.8969)
+        Vuelo.objects.create(id="e48d22",  origin_country="Brazil", call_sign="PRMJM", longitude=-54.8969, latitude=54.8969, velocity=None, track=None)
 
     def test_create_vuelo(self):
         self.assertEqual(Vuelo.objects.count(), 1)
@@ -25,6 +25,8 @@ class GuardarAvionesTestCase(TestCase):
             'Call-sign': 'PRMJM',
             'Longitude': 54.8969,
             'Latitude': 54.8969,
+            'Velocity': None,
+            'Track': None,
         }
 
     def test_crea_vuelo_nuevo(self):
@@ -67,13 +69,13 @@ class VueloApiTestCase(TestCase):
         self.assertEqual(lista, [])
 
     def test_comprueba_vuelo_existente(self):
-        Vuelo.objects.create(id="e48d22",  origin_country="Brazil", call_sign="CODML", longitude=-54.8969, latitude=54.8969)
+        Vuelo.objects.create(id="e48d22",  origin_country="Brazil", call_sign="CODML", longitude=-54.8969, latitude=54.8969, velocity=None, track=None)
         datos = self.client.get(self.url).json()
         self.assertEqual(len(datos), 1)
         self.assertEqual(datos[0]['call_sign'], "CODML")
 
     def test_no_devuelve_vuelos_antiguos(self):
-        Vuelo.objects.create(id="e48d22",  origin_country="Brazil", call_sign="PRMJM", longitude=-54.8969, latitude=54.8969)
+        Vuelo.objects.create(id="e48d22",  origin_country="Brazil", call_sign="PRMJM", longitude=-54.8969, latitude=54.8969, velocity=None, track=None)
         Vuelo.objects.filter(id="e48d22").update(last_seen = timezone.now() - timedelta(minutes=10))
         vuelos = self.client.get(self.url).json()
 
@@ -87,7 +89,7 @@ class ObtenerAvionesTestCase(TestCase):
         mock_token.return_value = "token-falso"
         mock_get.return_value.json.return_value = {
             "states": [
-                ["e48d22", "PRMJM   ", "Brazil", None, None, -54.89, 10.5],
+                ["e48d22", "PRMJM   ", "Brazil", None, None, -54.89, 10.5, None, None, 230.5, 45.0],
             ]
         }
 
@@ -99,6 +101,8 @@ class ObtenerAvionesTestCase(TestCase):
             'Call-sign': 'PRMJM',  # sin espacios
             'Longitude': -54.89,
             'Latitude': 10.5,
+            'Velocity': 230.5,
+            'Track': 45.0,
         }])
 
     @patch("flights.services.requests.get")
@@ -107,7 +111,7 @@ class ObtenerAvionesTestCase(TestCase):
         mock_token.return_value = "token-falso"
         mock_get.return_value.json.return_value = {
             "states": [
-                ["e48d22", "PRMJM   ", "Brazil", None, None, None, 10.5],
+                ["e48d22", "PRMJM   ", "Brazil", None, None, None, 10.5, None, None, None, None],
             ]
         }
 
@@ -121,7 +125,7 @@ class ObtenerAvionesTestCase(TestCase):
         mock_token.return_value = "token-falso"
         mock_get.return_value.json.return_value = {
             "states": [
-                ["e48d22", None, "Brazil", None, None, -54.89, 10.5],
+                ["e48d22", None, "Brazil", None, None, -54.89, 10.5, None, None, None, None],
             ]
         }
 
@@ -135,9 +139,9 @@ class ObtenerAvionesTestCase(TestCase):
         mock_token.return_value = "token-falso"
         mock_get.return_value.json.return_value = {
             "states": [
-                ["e48d22", 'PRMJM', "Brazil", None, None, -54.89, 10.5],
-                ["e48d10", 'ASDPE', "Spain", None, None, 20.08, 34.987],
-                ["e48d00", 'KMORT', "Portugal", None, None, 19.456, 15.895],
+                ["e48d22", 'PRMJM', "Brazil", None, None, -54.89, 10.5, None, None, None, None],
+                ["e48d10", 'ASDPE', "Spain", None, None, 20.08, 34.987, None, None, None, None],
+                ["e48d00", 'KMORT', "Portugal", None, None, 19.456, 15.895, None, None, None, None],
             ]
         }
 

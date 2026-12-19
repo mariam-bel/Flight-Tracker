@@ -35,6 +35,8 @@ def obtener_aviones(limite):
             'Call-sign': callsign,
             'Longitude': state[5],
             'Latitude': state[6],
+            'Velocity': state[9],
+            'Track': state[10],
         }
 
         aviones.append(vuelo)
@@ -56,6 +58,8 @@ def guardar_aviones(aviones):
                 'call_sign': vuelo['Call-sign'],
                 'longitude': vuelo['Longitude'],
                 'latitude': vuelo['Latitude'],
+                'velocity': vuelo['Velocity'],
+                'track': vuelo['Track'],
             }
         )
         if created:
