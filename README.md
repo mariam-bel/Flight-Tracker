@@ -4,46 +4,67 @@ Aplicación web que muestra en un mapa interactivo vuelos en tiempo real, con da
 
 ![Mapa de vuelos](docs/mapa.png)
 
+## Funcionalidades
+
+- Mapa con un marcador por vuelo; al pulsarlo se ven su indicativo (*call sign*) y su país de origen.
+- Filtro de vuelos por país de origen.
+- Refresco automático del mapa cada 30 segundos.
+- Actualización periódica de los vuelos desde OpenSky, con manejo de errores de red.
+- API REST que expone los vuelos en JSON.
+
 ## Tecnologías
 
-- **Python 3.13** y **Django 6.1**
-- **Django REST Framework**: API REST que expone los vuelos
-- **Leaflet 2.0**: mapa interactivo con OpenStreetMap
-- **OpenSky Network API**: datos de vuelos, con autenticación **OAuth2** (client credentials)
-- **SQLite** como base de datos
+| Capa | Tecnología |
+|---|---|
+| Backend | **Python 3.13**, **Django 6.1**, **Django REST Framework**, django-cors-headers |
+| Frontend | **React 19** + **Vite**, **React Leaflet** con mapas de OpenStreetMap |
+| Datos | **OpenSky Network API** con autenticación **OAuth2** (client credentials), **SQLite** |
+| Calidad | Tests del modelo, del servicio y de la API con `unittest.mock`; ESLint en el frontend |
 
 ## Cómo funciona
 
 ```
-OpenSky API  →  comando actualizar_vuelos  →  base de datos  →  /api/vuelos/  →  mapa (/)
+OpenSky API  →  comando actualizar_vuelos  →  base de datos  →  /api/vuelos/  →  frontend React (mapa)
 ```
 
-1. El comando `actualizar_vuelos` obtiene un token OAuth2 de OpenSky y descarga los vuelos activos.
+1. El comando `actualizar_vuelos` obtiene un token OAuth2 de OpenSky y descarga los vuelos activos, una vez o cada cierto tiempo.
 2. Los vuelos se guardan en la base de datos: los nuevos se crean y los existentes se actualizan.
 3. El endpoint `/api/vuelos/` los devuelve en formato JSON.
-4. La página principal (`/`) consulta la API y dibuja un marcador por vuelo. Al pulsar un marcador se ven su indicativo (*call sign*) y su país de origen.
+4. El frontend en React consulta la API cada 30 segundos y dibuja los vuelos en el mapa, filtrados por país si se ha elegido uno.
+
+## Estructura
+
+```
+backend/                Proyecto Django
+  config/               Ajustes, URLs, ASGI/WSGI
+  flights/
+    opensky.py          Cliente de OpenSky: token OAuth2
+    services.py         Descarga y guardado de vuelos
+    management/         Comando actualizar_vuelos
+    tests.py            Tests
+frontend/               Aplicación React + Vite
+docs/                   Capturas
+```
 
 ## Instalación
 
-Requisitos: Python 3.13 y una cuenta gratuita en [OpenSky Network](https://opensky-network.org/) para obtener credenciales de API.
+Requisitos: Python 3.13, Node.js y una cuenta gratuita en [OpenSky Network](https://opensky-network.org/) para obtener credenciales de API.
 
 ```bash
 git clone https://github.com/mariam-bel/Flight-Tracker.git
-cd Flight-Tracker/backend
+cd Flight-Tracker
+```
 
+### Backend
+
+```bash
+cd backend
 python -m venv .venv
 source .venv/bin/activate        # En Windows: .venv\Scripts\activate
 
 pip install -r requirements.txt
+cp .env.example .env             # y rellena tus credenciales
 python manage.py migrate
-```
-
-## Configuración
-
-Copia el fichero de ejemplo y rellénalo con tus credenciales de OpenSky (las encontrarás en tu cuenta, en el apartado de clientes de API):
-
-```bash
-cp .env.example .env
 ```
 
 | Variable | Descripción |
@@ -53,25 +74,51 @@ cp .env.example .env
 
 > El fichero `.env` está en `.gitignore`: nunca subas tus credenciales al repositorio.
 
+### Frontend
+
+```bash
+cd frontend
+npm install
+cp .env.example .env             # VITE_API_URL apunta al backend (por defecto http://localhost:8000)
+```
+
 ## Uso
 
 Descarga vuelos desde OpenSky (`--limite` indica cuántos guardar, 10 por defecto):
 
 ```bash
+cd backend
 python manage.py actualizar_vuelos --limite 50
 ```
 
-Arranca el servidor:
+Para mantenerlos actualizados, añade `--cada` con los segundos entre actualizaciones (se detiene con `Ctrl+C`):
 
 ```bash
-python manage.py runserver
+python manage.py actualizar_vuelos --limite 50 --cada 60
+```
+
+Arranca el backend y el frontend, cada uno en una terminal:
+
+```bash
+cd backend && python manage.py runserver
+cd frontend && npm run dev
 ```
 
 | URL | Qué hay |
 |---|---|
-| http://127.0.0.1:8000/ | Mapa con los vuelos |
+| http://localhost:5173/ | Frontend React con el mapa y el filtro |
 | http://127.0.0.1:8000/api/vuelos/ | API REST (JSON) |
+| http://127.0.0.1:8000/ | Mapa sencillo servido por Django |
 | http://127.0.0.1:8000/admin/ | Panel de administración de Django |
+
+## Tests
+
+```bash
+cd backend
+python manage.py test flights
+```
+
+Las llamadas a OpenSky se sustituyen por *mocks*, así que los tests no necesitan red ni credenciales.
 
 ## Desarrollo
 
@@ -83,6 +130,8 @@ pip install -r requirements-dev.txt
 
 ## Próximos pasos
 
-- [ ] Tests de la API y del servicio de OpenSky
-- [ ] Frontend en React + Vite: listado de vuelos, filtro por país y refresco automático
-- [ ] Actualización periódica de los vuelos, reutilizando el token OAuth2 hasta que caduque
+- [x] Tests de la API y del servicio de OpenSky
+- [x] Frontend en React + Vite: filtro por país y refresco automático
+- [x] Actualización periódica de los vuelos
+- [ ] Reutilizar el token OAuth2 hasta que caduque
+- [ ] Despliegue con demo pública
