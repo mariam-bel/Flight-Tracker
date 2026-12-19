@@ -25,7 +25,13 @@
     const vuelos = await response.json();
 
     for (const vuelo of vuelos) {
-        new Marker([vuelo.latitude,vuelo.longitude]).bindPopup(`Vuelo <b>${vuelo.call_sign}</b><br>${vuelo.origin_country}`).addTo(map);
+        const contenedor =  document.createElement("div");
+        const call_sign = document.createElement("b");
+        call_sign.textContent = vuelo.call_sign;
+        contenedor.append("Vuelo ", call_sign, document.createElement("br"),
+        vuelo.origin_country);
+
+        new Marker([vuelo.latitude,vuelo.longitude]).bindPopup(contenedor).addTo(map);
     }
 
 </script>
