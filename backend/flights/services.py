@@ -10,8 +10,14 @@ def obtener_aviones(limite):
     headers = {
         'Authorization': 'Bearer ' + token,
     }
+    params = {
+        'lamin': 36,
+        'lamax': 44,
+        'lomin': -10,
+        'lomax': 4
+    }
 
-    response = requests.get("https://opensky-network.org/api/states/all", headers=headers, timeout=(3, 10))
+    response = requests.get("https://opensky-network.org/api/states/all", headers=headers, timeout=(3, 10), params=params)
     response.raise_for_status()
     response_json = response.json()
     estado = response_json.get("states") or []
