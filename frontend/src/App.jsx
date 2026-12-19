@@ -24,7 +24,7 @@ function App() {
               <option value="">Todos</option>
               {unicos.map(u => <option key={u} value={u}>{u}</option> )}
           </select>
-        <MapContainer center={[40,-3]} zoom={3} style={{height: '90vh'}}>
+        <MapContainer center={[40,-3]} zoom={7} style={{height: '90vh'}}>
             <TileLayer url='https://tile.openstreetmap.org/{z}/{x}/{y}.png'/>
             {vuelos.filter((dato) => (dato.latitude != null && dato.longitude != null) && (paisElegido === '' || paisElegido === dato.origin_country)).map((dato) => (
               <Marker key={dato.id} position={[dato.latitude, dato.longitude]}>
