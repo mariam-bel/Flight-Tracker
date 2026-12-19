@@ -69,10 +69,12 @@ class VueloApiTestCase(TestCase):
         self.assertEqual(lista, [])
 
     def test_comprueba_vuelo_existente(self):
-        Vuelo.objects.create(id="e48d22",  origin_country="Brazil", call_sign="CODML", longitude=-54.8969, latitude=54.8969, velocity=None, track=None)
+        Vuelo.objects.create(id="e48d22",  origin_country="Brazil", call_sign="CODML", longitude=-54.8969, latitude=54.8969, velocity=235.5, track=30.4)
         datos = self.client.get(self.url).json()
         self.assertEqual(len(datos), 1)
         self.assertEqual(datos[0]['call_sign'], "CODML")
+        self.assertEqual(datos[0]['velocity'], 235.5)
+        self.assertEqual(datos[0]['track'], 30.4)
 
     def test_no_devuelve_vuelos_antiguos(self):
         Vuelo.objects.create(id="e48d22",  origin_country="Brazil", call_sign="PRMJM", longitude=-54.8969, latitude=54.8969, velocity=None, track=None)
