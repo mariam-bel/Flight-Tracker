@@ -1,4 +1,3 @@
-import datetime
 import os, requests
 import time
 
@@ -10,8 +9,10 @@ _caduca = 0
 
 def obtener_token():
     global _token, _caduca
-    if _token and _caduca and datetime.now() < _caduca:
+    if _token and time.time() < _caduca:
         return _token
+
+    print("Obteniendo token...")
     response = requests.post(TOKEN_URL,
                              data={
                                 "grant_type": "client_credentials",
@@ -20,4 +21,9 @@ def obtener_token():
                             },
                              timeout=(3, 10))
     response.raise_for_status()
-    return response.json()["access_token"]
+
+    datos = response.json()
+    _token = datos["access_token"]
+    _caduca = time.time() + datos["expires_in"] - 30
+
+    return _token
