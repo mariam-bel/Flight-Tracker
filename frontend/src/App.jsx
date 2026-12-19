@@ -6,6 +6,12 @@ function App() {
   const [vuelos, setVuelos] = useState([]);
   const [paisElegido, setPaisElegido] = useState('');
   const unicos = [...new Set(vuelos.map((x) => x.origin_country))].sort();
+  const [ahora, setAhora] = useState(Date.now);
+
+  useEffect(() => {
+      const id = setInterval(() => setAhora(Date.now()), 1000);
+      return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
       function cargarVuelos(){
@@ -20,6 +26,7 @@ function App() {
   return (
       <>
           <h1>Flight Tracker</h1>
+          <p>{ahora}</p>
           <select value={paisElegido} onChange={(e) => setPaisElegido(e.target.value)}>
               <option value="">Todos</option>
               {unicos.map(u => <option key={u} value={u}>{u}</option> )}
