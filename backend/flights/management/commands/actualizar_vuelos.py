@@ -7,7 +7,7 @@ class Command(BaseCommand):
     help = 'Actualiza vuelos'
 
     def add_arguments(self, parser):
-        parser.add_argument('--limite', help='Limita los vuelos registrados', default=10, type=int)
+        parser.add_argument('--limite', help='Máximo de vuelos a guardar (por defecto, todos los de la zona)', type=int)
         parser.add_argument('--cada', help='Cada cuanto se actualizarán los vuelos', type=int)
 
     def actualizar_vuelos(self, aviones):
