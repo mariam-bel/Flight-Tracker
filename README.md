@@ -65,7 +65,7 @@ python -m venv .venv
 source .venv/bin/activate        # En Windows: .venv\Scripts\activate
 
 pip install -r requirements.txt
-cp .env.example .env             # y rellena tus credenciales
+cp .env.example .env             # y rellena las variables (ver tabla)
 python manage.py migrate
 ```
 
@@ -73,6 +73,16 @@ python manage.py migrate
 |---|---|
 | `OPENSKY_CLIENT_ID` | Client ID de tu cliente de API de OpenSky |
 | `OPENSKY_CLIENT_SECRET` | Client secret de tu cliente de API de OpenSky |
+| `DJANGO_SECRET_KEY` | Clave secreta de Django (obligatoria) |
+| `DJANGO_DEBUG` | `True` solo en desarrollo; si falta, es `False` |
+| `DJANGO_ALLOWED_HOSTS` | Dominios del backend, separados por comas |
+| `CORS_ALLOWED_ORIGINS` | Direcciones del frontend con `http://` o `https://`, separadas por comas y sin barra final |
+
+Para generar la `DJANGO_SECRET_KEY`:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(50))"
+```
 
 > El fichero `.env` está en `.gitignore`: nunca subas tus credenciales al repositorio.
 
