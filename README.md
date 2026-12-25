@@ -9,6 +9,7 @@ Aplicación web que muestra en un mapa interactivo vuelos en tiempo real, con da
 - Mapa con un marcador por vuelo; al pulsarlo se ven su indicativo (*call sign*) y su país de origen.
 - Filtro de vuelos por país de origen.
 - Refresco automático del mapa cada 30 segundos.
+- Movimiento suave de los aviones: entre una actualización y otra, su posición se estima cada segundo a partir de la velocidad y el rumbo.
 - Actualización periódica de los vuelos desde OpenSky, con manejo de errores de red.
 - API REST que expone los vuelos en JSON.
 
@@ -19,7 +20,7 @@ Aplicación web que muestra en un mapa interactivo vuelos en tiempo real, con da
 | Backend | **Python 3.13**, **Django 6.1**, **Django REST Framework**, django-cors-headers |
 | Frontend | **React 19** + **Vite**, **React Leaflet** con mapas de OpenStreetMap |
 | Datos | **OpenSky Network API** con autenticación **OAuth2** (client credentials), **SQLite** |
-| Calidad | Tests del modelo, del servicio y de la API con `unittest.mock`; ESLint en el frontend |
+| Calidad | Tests del modelo, del servicio y de la API con `unittest.mock`; **Vitest** y ESLint en el frontend |
 
 ## Cómo funciona
 
@@ -31,6 +32,7 @@ OpenSky API  →  comando actualizar_vuelos  →  base de datos  →  /api/vuelo
 2. Los vuelos se guardan en la base de datos: los nuevos se crean y los existentes se actualizan.
 3. El endpoint `/api/vuelos/` los devuelve en formato JSON.
 4. El frontend en React consulta la API cada 30 segundos y dibuja los vuelos en el mapa, filtrados por país si se ha elegido uno.
+5. Entre consultas, el frontend estima cada segundo la posición de cada avión con su velocidad y su rumbo (con un máximo de 120 segundos sin datos nuevos).
 
 ## Estructura
 
@@ -84,17 +86,17 @@ cp .env.example .env             # VITE_API_URL apunta al backend (por defecto h
 
 ## Uso
 
-Descarga vuelos desde OpenSky (`--limite` indica cuántos guardar, 10 por defecto):
+Descarga los vuelos sobre la península ibérica desde OpenSky (con `--limite` puedes guardar solo unos cuantos; sin él se guardan todos):
 
 ```bash
 cd backend
-python manage.py actualizar_vuelos --limite 50
+python manage.py actualizar_vuelos
 ```
 
 Para mantenerlos actualizados, añade `--cada` con los segundos entre actualizaciones (se detiene con `Ctrl+C`):
 
 ```bash
-python manage.py actualizar_vuelos --limite 50 --cada 60
+python manage.py actualizar_vuelos --cada 60
 ```
 
 Arranca el backend y el frontend, cada uno en una terminal:
@@ -113,12 +115,21 @@ cd frontend && npm run dev
 
 ## Tests
 
+Backend:
+
 ```bash
 cd backend
 python manage.py test flights
 ```
 
 Las llamadas a OpenSky se sustituyen por *mocks*, así que los tests no necesitan red ni credenciales.
+
+Frontend (cálculo de la posición estimada):
+
+```bash
+cd frontend
+npm test
+```
 
 ## Desarrollo
 
@@ -133,5 +144,6 @@ pip install -r requirements-dev.txt
 - [x] Tests de la API y del servicio de OpenSky
 - [x] Frontend en React + Vite: filtro por país y refresco automático
 - [x] Actualización periódica de los vuelos
-- [ ] Reutilizar el token OAuth2 hasta que caduque
+- [x] Reutilizar el token OAuth2 hasta que caduque
+- [x] Movimiento suave de los aviones entre actualizaciones
 - [ ] Despliegue con demo pública
