@@ -1,6 +1,10 @@
 # Flight Tracker
 
-Aplicación web que muestra en un mapa interactivo vuelos en tiempo real, con datos obtenidos de la [API de OpenSky Network](https://opensky-network.org/).
+Aplicación web que muestra en un mapa interactivo los vuelos sobre la península ibérica en tiempo real, con datos obtenidos de la [API de OpenSky Network](https://opensky-network.org/).
+
+**Demo:** https://flight-tracker-7g8r.onrender.com
+
+> El backend de la demo se sirve desde mi propio ordenador, así que solo hay vuelos mientras está encendido. Si no lo está, la página muestra un aviso.
 
 ![Mapa de vuelos](docs/mapa.png)
 
@@ -11,6 +15,7 @@ Aplicación web que muestra en un mapa interactivo vuelos en tiempo real, con da
 - Refresco automático del mapa cada 30 segundos.
 - Movimiento suave de los aviones: entre una actualización y otra, su posición se estima cada segundo a partir de la velocidad y el rumbo.
 - Actualización periódica de los vuelos desde OpenSky, con manejo de errores de red.
+- Aviso en pantalla si la API no está disponible.
 - API REST que expone los vuelos en JSON.
 
 ## Tecnologías
@@ -20,6 +25,7 @@ Aplicación web que muestra en un mapa interactivo vuelos en tiempo real, con da
 | Backend | **Python 3.13**, **Django 6.1**, **Django REST Framework**, django-cors-headers |
 | Frontend | **React 19** + **Vite**, **React Leaflet** con mapas de OpenStreetMap |
 | Datos | **OpenSky Network API** con autenticación **OAuth2** (client credentials), **SQLite** |
+| Despliegue | **gunicorn**, **WhiteNoise**, **systemd**, **Tailscale Funnel** y **Render** |
 | Calidad | Tests del modelo, del servicio y de la API con `unittest.mock`; **Vitest** y ESLint en el frontend |
 
 ## Cómo funciona
@@ -106,7 +112,7 @@ python manage.py actualizar_vuelos
 Para mantenerlos actualizados, añade `--cada` con los segundos entre actualizaciones (se detiene con `Ctrl+C`):
 
 ```bash
-python manage.py actualizar_vuelos --cada 60
+python manage.py actualizar_vuelos --cada 90
 ```
 
 Arranca el backend y el frontend, cada uno en una terminal:
@@ -141,6 +147,76 @@ cd frontend
 npm test
 ```
 
+## Despliegue
+
+```
+navegador  →  Render (frontend estático)
+    └──────→  Tailscale Funnel (HTTPS, solo /api)  →  gunicorn + Django  →  SQLite  ←  actualizar_vuelos
+```
+
+- **Frontend:** sitio estático en Render, que se vuelve a desplegar con cada `git push`. `VITE_API_URL` apunta a la dirección pública del backend.
+- **Backend:** gunicorn ejecuta Django con `DJANGO_DEBUG=False`, y WhiteNoise sirve los archivos estáticos.
+- **Procesos:** dos servicios de usuario de systemd, uno para gunicorn y otro para `actualizar_vuelos --cada 90`. Arrancan con el ordenador y se reinician si fallan.
+- **Acceso público:** Tailscale Funnel publica únicamente `/api`. El panel de administración no es accesible desde internet.
+
+### Backend
+
+En `backend/.env`, añade el dominio público a `DJANGO_ALLOWED_HOSTS` y la dirección del frontend a `CORS_ALLOWED_ORIGINS`. Después, reúne los archivos estáticos:
+
+```bash
+cd backend
+python manage.py collectstatic
+```
+
+Ejemplo de servicio, en `~/.config/systemd/user/flight-web.service`:
+
+```ini
+[Unit]
+Description=Flight tracker (gunicorn)
+
+[Service]
+WorkingDirectory=/ruta/a/Flight-Tracker/backend
+Environment=DJANGO_DEBUG=False
+ExecStart=/ruta/a/Flight-Tracker/backend/.venv/bin/gunicorn config.wsgi:application
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+```
+
+`flight-updater.service` es igual, con estas líneas en `[Service]`:
+
+```ini
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/ruta/a/Flight-Tracker/backend/.venv/bin/python manage.py actualizar_vuelos --cada 90
+```
+
+Se activan así:
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now flight-web flight-updater
+loginctl enable-linger           # para que arranquen sin iniciar sesión
+```
+
+Y el túnel, que se reanuda solo al reiniciar:
+
+```bash
+tailscale funnel --bg --set-path=/api http://127.0.0.1:8000/api
+```
+
+### Frontend
+
+En Render, un *Static Site* con esta configuración:
+
+| Ajuste | Valor |
+|---|---|
+| Root Directory | `frontend` |
+| Build Command | `npm install && npm run build` |
+| Publish Directory | `dist` |
+| `VITE_API_URL` | Dirección pública del backend, sin `/api` ni barra final |
+
 ## Desarrollo
 
 Para tener también los *type stubs* de Django y DRF (autocompletado y comprobación de tipos en el editor):
@@ -156,4 +232,5 @@ pip install -r requirements-dev.txt
 - [x] Actualización periódica de los vuelos
 - [x] Reutilizar el token OAuth2 hasta que caduque
 - [x] Movimiento suave de los aviones entre actualizaciones
-- [ ] Despliegue con demo pública
+- [x] Despliegue con demo pública
+- [ ] Tests del comando `actualizar_vuelos`
