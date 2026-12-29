@@ -17,28 +17,35 @@ function App() {
   }, []);
 
   useEffect(() => {
-      try {
-          function cargarVuelos(){
-              fetch(`${import.meta.env.VITE_API_URL}/api/vuelos/`).then(r => r.json()).then(setVuelos)
-          }
-          cargarVuelos();
-          const id = setInterval(cargarVuelos, 30000);
-          return () => clearInterval(id);
-      } catch (error) {
+      async function cargarVuelos() {
+          try {
+              const r = await fetch(`${import.meta.env.VITE_API_URL}/api/vuelos/`);
 
+              if(!r.ok) throw new Error(`Error ${r.status}`);
+              setVuelos(await r.json());
+              setError(null);
+
+          } catch (e) {
+              console.error(e);
+              setError('La demo no está disponible en estos momentos')
+          }
       }
+      cargarVuelos();
+      const id = setInterval(cargarVuelos, 30000);
+      return () => clearInterval(id);
 
   }, []);
 
   return (
       <>
           <h1>Flight Tracker</h1>
+          {error && <p>{error}</p>}
           <select value={paisElegido} onChange={(e) => setPaisElegido(e.target.value)}>
               <option value="">Todos</option>
               {unicos.map(u => <option key={u} value={u}>{u}</option> )}
           </select>
         <MapContainer center={[40,-3]} zoom={7} style={{height: '90vh'}}>
-            <TileLayer url='https://tile.openstreetmap.org/{z}/{x}/{y}.png' attribution='https://www.openstreetmap.org/copyright'/>
+            <TileLayer url='https://tile.openstreetmap.org/{z}/{x}/{y}.png' attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'/>
             {vuelos.filter((dato) => (dato.latitude != null && dato.longitude != null) && (paisElegido === '' || paisElegido === dato.origin_country)).map((dato) => (
               <Marker key={dato.id} position={estimarPosicion(dato, ahora)}>
                   <Popup>
